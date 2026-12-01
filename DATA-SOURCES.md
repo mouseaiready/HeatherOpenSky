@@ -33,3 +33,25 @@ Incident sources: ND Roads, Minnesota 511, Fargo report requests, Moorhead recor
 Police sources: official Fargo/Moorhead/Red River dispatch logs, Cass ND and Clay MN Broadcastify directories, and the international Broadcastify directory. County directories list fire/weather; police audio was not confirmed. Radio category, feed availability, delay and permissions remain with publishers. No encrypted radio access or automatic transcription is attempted.
 
 All new records start unverified by the owner. Owner verification, saved records and reported failures persist locally in openSkyActivity. Source review date is separate from provider data timestamp; unknown data age remains explicit. No background scheduling was added.
+
+## Minnesota statewide travel viewer, December 1, 2026
+
+Minnesota roads & alerts opens the official https://511mn.org/ application in a dedicated panel, with a persistent direct-open fallback. MnDOT's layer help documents Road Reports, Winter Driving, Critical Disruptions, Cameras, Plow Cameras, Weather Warnings, Radar, Traffic Speeds and Trucker Reports: https://home.511mn.org/help/section/how-to-use-the-map-layer-controls.html . Controls and reports belong to the provider, not the Open Sky world-map overlay. No completeness, playback, embedding or current-event verification is implied by loading a frame. State highway/interstate coverage does not imply complete municipal street coverage.
+
+The official CARS hub https://mn.carsprogram.org/hub/index.jsf links to https://www.castlerockits.com/xml-data-feeds, which requires requesting access and receiving credentials. No credentials were requested and no restricted feeds are imported.
+
+Browser QA on December 1: the embedded official Minnesota application loaded its map and report markers. Layer controls were verified for cameras, plow cameras, winter driving, weather alerts, incidents, closures, work zones, future construction and traffic speeds. The launch URL selects these layers plus neighboring-state information at a statewide Minnesota center (46, -94.5, zoom 6). Provider report accuracy and individual camera playback were not audited.
+
+## Local ten-day forecasts
+
+Top-of-page city buttons show Fargo ND, Moorhead MN and Lisbon ND, from Open-Meteo /v1/forecast daily weather_code, temperature_2m_max/min and precipitation_probability_max, forecast_days=10, Fahrenheit, America/Chicago. Forecasts fetch on page load and refresh on request or after 30 minutes while visible. Retrieval time is separate from model issue time; missing data remains unknown and refresh failures preserve earlier data with a notice. Precipitation chance includes rain or snow. Later forecast days are less certain. API documentation: https://open-meteo.com/en/docs .
+
+## U.S. respiratory illness activity, December 1, 2026
+
+CDC state ARI dataset f3zz-zga5 provides overall respiratory illness categories based on emergency department visits. The UI requests the latest reporting week, shades imported state boundaries and leaves missing data gray. This is an activity signal, not a case-count or confirmed cluster map. Broad ARI includes common-cold diagnoses. Alaska, Hawaii and reported territories remain available in the state table; the all-states map control includes Alaska and Hawaii.
+
+CDC wastewater dataset atcp-73re supplies site-level SARS-CoV-2, influenza A and RSV categories with counties served, site identifier, source and provider update. No site-category-to-state-risk aggregation or exact infection location is inferred. High / Very High filtering defaults on; other levels remain available. Per-virus site reports are separate from the ARI map. Influenza A wastewater does not distinguish human from animal sources. Incomplete surveillance is not absence of illness.
+
+Requests go through /api/health, restricted to these two CDC datasets and the three supported viruses. Latest-week reports are cached for one hour after a successful fetch. Failures are not cached as successful responses; refresh remains available. The data limit is checked to avoid silently truncating an entire reporting week. CDC source methods: https://www.cdc.gov/respiratory-viruses/data/activity-levels.html and https://www.cdc.gov/wastewater/respiratory-viruses/state.html . Reporting week, retrieval and source update dates are distinct. Publication does not imply background monitoring while the page is closed.
+
+ARI fallback: a saved CDC snapshot is available for the week ending November 21, retrieved December 1, 2026. It is used only if the live request fails and no map has loaded. The UI identifies it as a saved snapshot and states that live updating failed. State data reported North Dakota and Minnesota as Low and Wyoming as High in that week. These describe broad ARI, not confirmed clusters.

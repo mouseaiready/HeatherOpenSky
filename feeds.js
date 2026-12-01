@@ -39,6 +39,7 @@ const worker = {async fetch(request,env,ctx){
  const u=new URL(request.url);
  if(request.method!=='GET'&&request.method!=='HEAD')return new Response('Method not allowed',{status:405});
  if(u.pathname==='/api/camera-image')return cameraImage(request,ctx);
+ if(u.pathname==='/api/health')return healthData(request);
  if(u.pathname==='/api/nd-roads')return ndRoadData(request,ctx);
  if(u.pathname==='/api/flights')return aircraft(request,ctx);
  if(u.pathname==='/api/ships')return ships(request,ctx);
@@ -74,6 +75,16 @@ async function ndRoadData(request,ctx){
  if(ndInFlight)return ndInFlight.then(r=>r.clone());
  ndInFlight=(async()=>{const names=['roads','alerts','workzones','travelalerts'];const results=await Promise.allSettled(names.map(async name=>{const r=await fetch('https://travelfiles.dot.nd.gov/geojson_nc/'+name+'.json',{signal:AbortSignal.timeout(18000),headers:{Accept:'application/json'}});if(!r.ok)throw Error(name+' unavailable ('+r.status+')');const d=await r.json();if(!Array.isArray(d.features))throw Error(name+' invalid response');return {name,features:d.features.map(f=>{const p=f.properties||{},properties={layer:name};for(const k of ['HwyDesc','SegmentName','ConditionDesc','ConditionCategory','CondQual','Comment','Comments','MapIconID','MapIconDesc','Description','Title','EventDesc','Location','PublicFrom','PublicTo','StartDate','EndDate','LastUpdated','EditTime','ModifyTime','ProjectLocation','WorkType','DelayDesc','LaneReduction','ExpectedStartDate','ExpectedEndDate','TravelSpeeds','AlertDesc','Message'])if(p[k]!=null)properties[k]=p[k];return {type:'Feature',geometry:f.geometry,properties}})}}));const collections={},errors=[];for(let i=0;i<names.length;i++){const r=results[i];if(r.status==='fulfilled')collections[r.value.name]={type:'FeatureCollection',features:r.value.features};else errors.push(names[i]+': '+(r.reason?.message||'Provider request failed'))}
  const body=JSON.stringify({collections,errors,retrievedAt:new Date().toISOString(),source:'NDDOT',error:Object.keys(collections).length?undefined:'NDDOT road-data feeds are unavailable. '+errors.join('; '),notice:'Data provided as-is and without liability from NDDOT. Actual conditions may differ. Snapshot refresh is limited to five minutes.'});if(Object.keys(collections).length)memory.set('nd-roads',{at:Date.now(),body});const response=new Response(body,{status:Object.keys(collections).length?200:502,headers:{'Content-Type':'application/json','Cache-Control':'public, max-age=300'}});if(cache&&ctx?.waitUntil&&response.ok)ctx.waitUntil(cachePut(cache,key,response.clone()));return response})().finally(()=>{ndInFlight=null});return ndInFlight.then(r=>r.clone());
+}
+
+// Fixed CDC datasets only. Cache successful weekly-report retrievals for one hour.
+async function healthData(request){
+ const u=new URL(request.url),dataset=u.searchParams.get('dataset'),virus=u.searchParams.get('virus'),mode=u.searchParams.get('mode')||'rows';
+ if(!['ari','water'].includes(dataset)||!['latest','rows'].includes(mode)||(dataset==='water'&&!['SARS-CoV-2','Influenza A virus','RSV'].includes(virus)))return reply({error:'Invalid CDC dataset selection'},400);
+ const key='health-'+dataset;let saved=memory.get(key);
+ try{if(!saved||Date.now()-saved.at>3600000){const id=dataset==='ari'?'f3zz-zga5':'atcp-73re',limit=dataset==='ari'?200:15000;let params=new URLSearchParams({'$order':'week_end DESC','$limit':String(limit)});if(dataset==='ari'){const meta=await fetch('https://data.cdc.gov/resource/'+id+'.json?'+new URLSearchParams({'$select':'max(week_end) as latest'}),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(12000)});if(!meta.ok)throw Error('CDC returned '+meta.status);const latest=await meta.json();if(!/^\d{4}-\d{2}-\d{2}T/.test(latest[0]?.latest||''))throw Error('Reporting week missing');params=new URLSearchParams({'$where':"week_end='"+latest[0].latest+"'",'$limit':String(limit)})}const r=await fetch('https://data.cdc.gov/resource/'+id+'.json?'+params,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(22000)});if(!r.ok)throw Error('CDC returned '+r.status);const rows=await r.json();if(!Array.isArray(rows)||!rows.length)throw Error('No CDC reports supplied');const week=rows[0].week_end;if(!week)throw Error('Reporting week missing');const latest=rows.filter(x=>x.week_end===week);if(rows.length===limit&&latest.length===limit)throw Error('CDC response incomplete');saved={at:Date.now(),rows:latest};memory.set(key,saved)}
+ const rows=saved.rows.filter(r=>dataset==='ari'||r.pathogen_target===virus);if(!rows.length)throw Error('No reports for this virus');return reply(mode==='latest'?[{latest:rows[0].week_end}]:rows,200,{'Cache-Control':'private, max-age=300'});
+ }catch(e){return reply({error:'CDC surveillance data unavailable: '+e.message},502)}
 }
 
 export default async (request) => worker.fetch(request, {}, {});
