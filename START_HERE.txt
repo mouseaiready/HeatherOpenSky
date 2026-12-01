@@ -1,0 +1,20 @@
+OPEN SKY FOR NETLIFY
+
+The index.html file contains the interface, styles, scripts and dated catalogs.
+Internet access is required for map tiles, camera images and external live feeds.
+
+FULL NETLIFY DEPLOYMENT
+1. Unzip this package.
+2. Put all its contents in a Git repository. Keep netlify.toml and netlify/ alongside index.html.
+3. In Netlify, import that repository. No build command is needed; publish directory is a dot (.).
+4. Deploy. Netlify must deploy the included feeds Edge Function for /api/* routes.
+A plain drag-and-drop HTML upload does not deploy Edge Functions.
+
+HTML ONLY
+You can open index.html directly, or upload it as a static page. Local opening uses direct operator camera images. Some providers block direct image delivery. The road-data, aircraft, ship and hosted camera-proxy APIs require the included server function. Official source links remain available. A single HTML file cannot provide those server routes by itself.
+
+ROAD DATA
+An unavailable feed does not mean clear roads. Use Open official ND Roads. Retry road reports to try again. Provider availability and embedding restrictions still apply.
+
+PRIVACY
+Your ChatGPT site's owner-only sign-in does not transfer to Netlify. Netlify access is controlled separately. Favorites and source notes are browser-local and do not transfer between domains.
